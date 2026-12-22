@@ -18,3 +18,25 @@ jobs:
           node-version: 22
       - name: .db-providers.json is valid JSON and planes are disjoint
         run: node scripts/check-db-providers.mjs
+  fmt-and-validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - environments/production/cloudflare-dns
+          - environments/production/gcp-cloudrun
+          - environments/production/neon
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f
+        with:
+          tofu_version: 1.9.0
+      - name: fmt
+        run: tofu -chdir=${{ matrix.dir }} fmt -check -diff -recursive
+      - name: init (no backend)
+        run: tofu -chdir=${{ matrix.dir }} init -backend=false -input=false
+      - name: validate
+        run: tofu -chdir=${{ matrix.dir }} validate
