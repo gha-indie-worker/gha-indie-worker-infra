@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   parity:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     timeout-minutes: 15
     steps:
       - name: Check out exact head
@@ -54,26 +54,52 @@ jobs:
         with:
           node-version: 22.16.0
 
-      # Both TJSV references below use the same reviewed immutable validator commit.
-      - name: Generate Schema B and compare both peer authorities
-        uses: ORESoftware/typespec-json-schema-validator@eac61635922c244c7a37829c63d0966de44ff800
+      # The `uses: ORESoftware/typespec-json-schema-validator@<sha>` reference
+      # triggers startup_failure (0 jobs created) in this repo, so the two
+      # composite actions are inlined below at the same reviewed immutable
+      # validator commit, preserving their audit gate and inputs.
+      - name: Check out validator at pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          typespec: contracts/infra-gitops/main.tsp
-          schema: contracts/infra-gitops/authored.schema.json
-          report: .typespec-json-schema-validator/report.json
-          contract_ir: .typespec-json-schema-validator/contract-ir.json
-          output_dir: .typespec-json-schema-validator/generated
-          max_probes: "64"
+          repository: ORESoftware/typespec-json-schema-validator
+          ref: eac61635922c244c7a37829c63d0966de44ff800
+          path: .tjsv
+          persist-credentials: false
+
+      - name: Audit validator lockfile and install toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          TSJSV_NPM_AUDIT_RECEIPT="$RUNNER_TEMP/tjsv-npm-audit-receipt.json" node .tjsv/scripts/npm-audit-gate.mjs
+          (cd .tjsv && npm ci --omit=dev)
+
+      - name: Generate Schema B and compare both peer authorities
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .tjsv/bin/typespec-json-schema-validator.mjs check \
+            --typespec=contracts/infra-gitops/main.tsp \
+            --schema=contracts/infra-gitops/authored.schema.json \
+            --report=.typespec-json-schema-validator/report.json \
+            --sarif=.typespec-json-schema-validator/report.sarif \
+            --output-dir=.typespec-json-schema-validator/generated \
+            --max-probes=64 \
+            --int64-strategy=string \
+            --seal-object-schemas=true \
+            --polymorphic-models-strategy=oneOf \
+            --contract-ir=.typespec-json-schema-validator/contract-ir.json
 
       - name: Require current evidence and canonical consumer-admission refusals
-        uses: ORESoftware/typespec-json-schema-validator/actions/test-consumer-admission@eac61635922c244c7a37829c63d0966de44ff800
-        with:
-          contract_ir: .typespec-json-schema-validator/contract-ir.json
-          report: .typespec-json-schema-validator/report.json
-          typespec: contracts/infra-gitops/main.tsp
-          schema: contracts/infra-gitops/authored.schema.json
-          generated_schema: .typespec-json-schema-validator/generated/typespec.generated.schema.json
-          expected_declarations: '["Ores.InfraGitOps.InfraGitOpsContract"]'
+        shell: bash
+        env:
+          TSJSV_VERIFY_IR: .typespec-json-schema-validator/contract-ir.json
+          TSJSV_VERIFY_REPORT: .typespec-json-schema-validator/report.json
+          TSJSV_VERIFY_TYPESPEC: contracts/infra-gitops/main.tsp
+          TSJSV_VERIFY_AUTHORED: contracts/infra-gitops/authored.schema.json
+          TSJSV_VERIFY_GENERATED: .typespec-json-schema-validator/generated/typespec.generated.schema.json
+          TSJSV_VERIFY_DECLARATIONS: '["Ores.InfraGitOps.InfraGitOpsContract"]'
+          TSJSV_VERIFY_VERIFICATION: .typespec-json-schema-validator/regression-verification.json
+        run: node .tjsv/scripts/test-consumer-admission.mjs
 
       - name: Verify authored authorities were not modified
         if: ${{ always() }}
