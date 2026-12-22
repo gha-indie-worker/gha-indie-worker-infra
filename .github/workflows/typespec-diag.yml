@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ORESoftware/typespec-json-schema-validator
-          ref: eac61635922c244c7a37829c63d0966de44ff800
+          ref: f386c78e44c93309029e186799d926c652cb0d96
           path: .tjsv
           persist-credentials: false
       - name: Audit validator lockfile and install toolchain
