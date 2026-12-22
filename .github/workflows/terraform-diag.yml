@@ -76,9 +76,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Authenticate to Google Cloud
-        if: matrix.root.provider == 'gcp'
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          workload_identity_provider: projects/123/locations/global/workloadIdentityPools/pool/providers/provider
+          service_account: sa@example.iam.gserviceaccount.com
       - run: echo plan-diag-ok
