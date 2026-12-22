@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 22.16.0
       - name: Generate Schema B and compare both peer authorities
-        uses: ORESoftware/typespec-json-schema-validator@eac61635922c244c7a37829c63d0966de44ff800
+        uses: ORESoftware/typespec-json-schema-validator@main
         with:
           typespec: contracts/infra-gitops/main.tsp
           schema: contracts/infra-gitops/authored.schema.json
