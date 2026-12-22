@@ -1,3 +1,4 @@
+# Local-runner verification: runs on indiebuild-linux-arm64 (merged in #166).
 name: certify ores-websocket #20
 
 on:
