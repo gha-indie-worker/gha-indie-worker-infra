@@ -1,4 +1,5 @@
 # Local-runner verification: runs on indiebuild-linux-arm64 (merged in #166).
+# Re-triggered after refreshing the ORE_SOURCE_PAT repo secret.
 name: certify ores-websocket #20
 
 on:
