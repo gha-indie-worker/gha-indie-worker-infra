@@ -33,7 +33,7 @@ env:
 jobs:
   static:
     name: fmt, validate, sanity (${{ matrix.root.name }})
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -48,10 +48,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
-        with:
-          terraform_version: 1.9.8
-          terraform_wrapper: false
+      # Checksum-verified manual install (arch-aware for the aarch64
+      # container), same pattern as terraform-opentofu-static.yml.
+      - name: Install checksum-verified Terraform 1.9.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=1.9.8
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            aarch64|arm64) arch=arm64 ;;
+            *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+          esac
+          archive="terraform_${version}_linux_${arch}.zip"
+          base="https://releases.hashicorp.com/terraform/${version}"
+          work="${RUNNER_TEMP}/terraform-install"
+          mkdir -p "$work" "${RUNNER_TEMP}/bin"
+          curl --fail --silent --show-error --location "$base/$archive" --output "$work/$archive"
+          curl --fail --silent --show-error --location "$base/terraform_${version}_SHA256SUMS" --output "$work/SHA256SUMS"
+          (cd "$work" && grep "  ${archive}$" SHA256SUMS | sha256sum --check --strict -)
+          unzip -q "$work/$archive" -d "${RUNNER_TEMP}/bin"
+          echo "${RUNNER_TEMP}/bin" >> "$GITHUB_PATH"
       - run: terraform fmt -check -diff -recursive
       - run: terraform init -backend=false -input=false
       - run: terraform validate -no-color
