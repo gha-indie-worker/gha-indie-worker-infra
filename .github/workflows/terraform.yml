@@ -75,10 +75,12 @@ jobs:
           unzip -q "$work/$archive" -d "${RUNNER_TEMP}/bin"
           echo "${RUNNER_TEMP}/bin" >> "$GITHUB_PATH"
       - run: terraform fmt -check -diff -recursive
-      - run: terraform init -backend=false -input=false
-      - run: terraform validate -no-color
+      # Sanity before init: init creates .terraform/ in this root, which the
+      # sanity scan of environments/ would flag as a committed artifact.
       - name: offline sanity checks
         working-directory: .
         run: |
           python3 scripts/hcl-sanity.py modules
           python3 scripts/hcl-sanity.py environments
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate -no-color
