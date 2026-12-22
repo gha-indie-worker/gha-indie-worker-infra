@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   parity:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     timeout-minutes: 15
     steps:
       - name: Check out exact head
