@@ -11,9 +11,12 @@ permissions:
 
 jobs:
   bounded-deployment-model:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     timeout-minutes: 3
     steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
       - name: Exhaustively check bounded deployment state space
         shell: bash
         run: |
