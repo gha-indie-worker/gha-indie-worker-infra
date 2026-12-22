@@ -11,7 +11,7 @@ permissions:
 jobs:
   certify:
     if: github.head_ref == 'ci/certify-ores-websocket-20-20260929'
-    runs-on: ubuntu-24.04
+    runs-on: [indiebuild-linux-arm64]
     timeout-minutes: 25
     env:
       EXPECTED_SHA: faf29e616bb3cafc7f589012c178bec55740dd97
@@ -21,6 +21,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # The subject under test is ORESoftware/ores-websocket (private, other
+      # org), not this repo — the local runner changes where the job runs,
+      # not what it certifies. ORE_SOURCE_PAT is the credential that can
+      # read it; approved for local-runner use 2026-12-22.
       - name: Checkout exact ores-websocket candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
