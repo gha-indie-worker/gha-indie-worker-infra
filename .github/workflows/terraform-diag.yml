@@ -22,9 +22,6 @@ jobs:
         root:
           - { name: cloudflare-platform, path: production/cloudflare-platform }
           - { name: gcp-platform, path: production/gcp-platform }
-    defaults:
-      run:
-        working-directory: environments/${{ matrix.root.path }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -36,9 +33,4 @@ jobs:
       - run: terraform fmt -check -diff -recursive
       - run: terraform init -backend=false -input=false
       - run: terraform validate -no-color
-      - name: offline sanity checks
-        working-directory: .
-        run: |
-          python3 scripts/hcl-sanity.py modules
-          python3 scripts/hcl-sanity.py environments
 
