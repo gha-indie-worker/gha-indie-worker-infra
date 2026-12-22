@@ -50,7 +50,7 @@ jobs:
         run: tofu -chdir=${{ matrix.dir }} validate
 
   contracts:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -67,7 +67,7 @@ jobs:
           npm run validate
 
   isolation:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
