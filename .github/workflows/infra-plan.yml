@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   fmt-and-validate:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     strategy:
       fail-fast: false
       matrix:
@@ -39,9 +39,28 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f
-        with:
-          tofu_version: 1.9.0
+      # opentofu/setup-opentofu triggers startup_failure (0 jobs) in this repo;
+      # use the checksum-verified manual install pattern from
+      # terraform-opentofu-static.yml, arch-aware for the aarch64 container.
+      - name: Install checksum-verified OpenTofu 1.9.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=1.9.0
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            aarch64|arm64) arch=arm64 ;;
+            *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+          esac
+          archive="tofu_${version}_linux_${arch}.zip"
+          base="https://github.com/opentofu/opentofu/releases/download/v${version}"
+          work="${RUNNER_TEMP}/opentofu-install"
+          mkdir -p "$work" "${RUNNER_TEMP}/bin"
+          curl --fail --silent --show-error --location "$base/$archive" --output "$work/$archive"
+          curl --fail --silent --show-error --location "$base/tofu_${version}_SHA256SUMS" --output "$work/SHA256SUMS"
+          (cd "$work" && grep "  ${archive}$" SHA256SUMS | sha256sum --check --strict -)
+          unzip -q "$work/$archive" -d "${RUNNER_TEMP}/bin"
+          echo "${RUNNER_TEMP}/bin" >> "$GITHUB_PATH"
       - name: fmt
         run: tofu -chdir=${{ matrix.dir }} fmt -check -diff -recursive
       - name: init (no backend)
@@ -50,7 +69,7 @@ jobs:
         run: tofu -chdir=${{ matrix.dir }} validate
 
   contracts:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -67,7 +86,7 @@ jobs:
           npm run validate
 
   isolation:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
