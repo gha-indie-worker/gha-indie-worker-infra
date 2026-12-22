@@ -11,7 +11,7 @@ permissions:
 jobs:
   certify:
     if: github.head_ref == 'ci/certify-ores-websocket-20-20260929'
-    runs-on: ubuntu-24.04
+    runs-on: [indiebuild-linux-arm64]
     timeout-minutes: 25
     env:
       EXPECTED_SHA: faf29e616bb3cafc7f589012c178bec55740dd97
@@ -21,12 +21,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # Short-lived (60 min) contents:read-only installation token minted
+      # per job from the indiebuild-certify GitHub App. Replaces the
+      # long-lived ORE_SOURCE_PAT. See docs/certify-local-runner-token-design.md.
+      - name: Mint short-lived certify App token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.CERTIFY_APP_ID }}
+          private-key: ${{ secrets.CERTIFY_APP_PRIVATE_KEY }}
+
       - name: Checkout exact ores-websocket candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ORESoftware/ores-websocket
           ref: ${{ env.EXPECTED_SHA }}
-          token: ${{ secrets.ORE_SOURCE_PAT }}
+          token: ${{ steps.app-token.outputs.token }}
           path: ores-websocket
           persist-credentials: false
           fetch-depth: 16
