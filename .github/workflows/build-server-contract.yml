@@ -14,11 +14,18 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-server-contract-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Assert hardened Scintilla control-plane contract
         shell: bash
         run: |
