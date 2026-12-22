@@ -5,6 +5,7 @@ on:
       - '.github/workflows/infra-plan-diag.yml'
 permissions:
   contents: read
+  pull-requests: write
 jobs:
   contracts:
     runs-on: ubuntu-latest
