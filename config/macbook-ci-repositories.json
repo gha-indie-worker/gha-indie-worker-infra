@@ -3,5 +3,6 @@
   "ores-truffle-oreslang/oreslang-static-analysis.rs",
   "ores-truffle-oreslang/oreslang-format",
   "gha-indie-worker/gha-indie-worker-infra",
-  "bretelle-co/bretelle-infra"
+  "bretelle-co/bretelle-infra",
+  "atto-xo/atto-xo-inference-engine.rs"
 ]
