@@ -5,11 +5,11 @@ use std::{
     error::Error,
     fs,
     path::{Path, PathBuf},
-    process::{Command, ExitStatus},
+    process::{Command, ExitStatus, Stdio},
 };
 
 const MONOREPO_PATH: &str = "_apps/gha-monorepo";
-const EXPECTED_MONOREPO: &str = "68de4b122d06621805bfb810367488bd171272c7";
+const EXPECTED_MONOREPO: &str = "bcb1a0583cafa17f819dd6891cec237ddb7c6828";
 const ORES_CLI_REV_PATH: &str = "config/ores-cli.rev";
 const ORES_COMPOSE_REV_PATH: &str = "config/ores-compose.rev";
 const STUB_API_PIN: &str = "90cfc8a86660d36683fc96d629af843c347e6667";
@@ -103,7 +103,7 @@ fn validate(root: &Path) -> Result<(), Box<dyn Error>> {
     for required in [
         "schema_version: ores.compose.v1",
         "repository: https://github.com/gha-indie-worker/gha-indie-worker-monorepo.git",
-        "checkout_dir: .ores/sources/gha-indie-worker-monorepo",
+        "checkout_dir: tmp/dev/gha-indie-worker-monorepo",
         "load_balancer:",
         "strategy: round-robin",
         "max_attempts: 2",
@@ -166,20 +166,86 @@ fn validate(root: &Path) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn command_available(name: &str) -> bool {
-    Command::new(name)
-        .arg("--version")
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+fn cargo_bin_command(name: &str) -> Option<PathBuf> {
+    let cargo_home = env::var_os("CARGO_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".cargo")))?;
+    Some(cargo_home.join("bin").join(name))
+}
+
+fn probe_command(program: &Path) -> Result<ExitStatus, std::io::Error> {
+    Command::new(program)
+        .arg("--help")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+}
+
+fn resolve_command(name: &str) -> Result<PathBuf, Box<dyn Error>> {
+    let path_candidate = PathBuf::from(name);
+    match probe_command(&path_candidate) {
+        Ok(status) if status.success() => {
+            return Ok(path_candidate);
+        }
+
+        Ok(status) => {
+            return Err(format!(
+                "required command {name:?} was found but its health check exited with {status}"
+            )
+            .into());
+        }
+
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            let Some(fallback) = cargo_bin_command(name) else {
+                return Err(format!(
+                    "required command {name:?} could not be executed: {error}"
+                )
+                .into());
+            };
+
+            match probe_command(&fallback) {
+                Ok(status) if status.success() => {
+                    return Ok(fallback);
+                }
+
+                Ok(status) => {
+                    return Err(format!(
+                        "required command {name:?} was found at {} but its health check exited with {status}",
+                        fallback.display()
+                    )
+                    .into());
+                }
+
+                Err(fallback_error) => {
+                    return Err(format!(
+                        "required command {name:?} could not be executed from PATH ({error}) or Cargo bin {} ({fallback_error})",
+                        fallback.display()
+                    )
+                    .into());
+                }
+            }
+        }
+
+        Err(error) => {
+            return Err(format!(
+                "required command {name:?} could not be executed: {error}"
+            )
+            .into());
+        }
+    }
+}
+
+fn require_command(name: &str) -> Result<(), Box<dyn Error>> {
+    resolve_command(name)?;
+    Ok(())
 }
 
 fn verify_edge_cli(root: &Path) -> Result<(), Box<dyn Error>> {
-    let status = Command::new("oresc")
+    let oresc = resolve_command("oresc")?;
+    let status = Command::new(oresc)
         .current_dir(root)
         .args(["--no-json", "codespace", "edge", "status"])
-        .status()
-        .map_err(|error| format!("required command is unavailable: oresc ({error})"))?;
+        .status()?;
 
     match status.code() {
         Some(0 | 2) => Ok(()),
@@ -206,11 +272,8 @@ fn doctor(root: &Path) -> Result<(), Box<dyn Error>> {
     validate(root)?;
 
     for command in ["git", "cargo", "curl", "ores-compose", "cloudflared", "just"] {
-        if !command_available(command) {
-            return Err(format!("required command is unavailable: {command}").into());
-        }
+        require_command(command)?;
     }
-    verify_edge_cli(root)?;
 
     let monorepo = root.join(MONOREPO_PATH);
     if !monorepo.join(".git").exists() && !monorepo.join(".gitmodules").exists() {
@@ -231,6 +294,12 @@ fn doctor(root: &Path) -> Result<(), Box<dyn Error>> {
     }
 
     println!("local application backends are admitted on 127.0.0.1:18090 and 127.0.0.1:18091");
+    Ok(())
+}
+
+fn doctor_codespace(root: &Path) -> Result<(), Box<dyn Error>> {
+    doctor(root)?;
+    verify_edge_cli(root)?;
     Ok(())
 }
 
@@ -257,7 +326,12 @@ fn bootstrap(root: &Path) -> Result<(), Box<dyn Error>> {
 }
 
 fn tunnel(root: &Path, mode: &str, config: &Path) -> Result<(), Box<dyn Error>> {
-    doctor(root)?;
+    match mode {
+        "laptop" => doctor(root)?,
+        "codespace" => doctor_codespace(root)?,
+        _ => return Err("tunnel mode must be laptop or codespace".into()),
+    }
+
     let config = config.canonicalize()?;
     let repo = root.canonicalize()?;
     if config.starts_with(&repo) {
@@ -267,7 +341,7 @@ fn tunnel(root: &Path, mode: &str, config: &Path) -> Result<(), Box<dyn Error>> 
     let expected_host = match mode {
         "laptop" => "hostname: local.indiebuild.dev",
         "codespace" => "hostname: codespace.indiebuild.dev",
-        _ => return Err("tunnel mode must be laptop or codespace".into()),
+        _ => unreachable!("tunnel mode validated before config admission"),
     };
     for required in [
         expected_host,
