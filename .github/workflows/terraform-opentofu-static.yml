@@ -35,7 +35,7 @@ env:
 jobs:
   terraform:
     name: terraform (${{ matrix.root }})
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     timeout-minutes: 12
     strategy:
       fail-fast: false
@@ -56,7 +56,12 @@ jobs:
         run: |
           set -euo pipefail
           version=1.9.8
-          archive="terraform_${version}_linux_amd64.zip"
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            aarch64|arm64) arch=arm64 ;;
+            *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+          esac
+          archive="terraform_${version}_linux_${arch}.zip"
           base="https://releases.hashicorp.com/terraform/${version}"
           work="${RUNNER_TEMP}/terraform-install"
           mkdir -p "$work" "${RUNNER_TEMP}/bin"
@@ -77,7 +82,7 @@ jobs:
 
   opentofu:
     name: opentofu (${{ matrix.root }})
-    runs-on: ubuntu-latest
+    runs-on: [indiebuild-linux-arm64]
     timeout-minutes: 12
     strategy:
       fail-fast: false
@@ -98,7 +103,12 @@ jobs:
         run: |
           set -euo pipefail
           version=1.9.0
-          archive="tofu_${version}_linux_amd64.zip"
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            aarch64|arm64) arch=arm64 ;;
+            *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+          esac
+          archive="tofu_${version}_linux_${arch}.zip"
           base="https://github.com/opentofu/opentofu/releases/download/v${version}"
           work="${RUNNER_TEMP}/opentofu-install"
           mkdir -p "$work" "${RUNNER_TEMP}/bin"
