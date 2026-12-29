@@ -33,7 +33,7 @@ Use `scripts/update-app-pin.sh` only to deliberately review and stage a newer mo
 
 This repository is the single `.ores-compose.yaml` authority. The manifest pins the same exact monorepo commit as `_apps/gha-monorepo`; laptop and Codespaces must not substitute a moving branch or a second service graph.
 
-Use `scripts/dev/bootstrap`, then `scripts/dev/doctor`. The doctor currently fails intentionally while the pinned API/web server revisions are print-and-exit stubs, so the Access-protected Cloudflare tunnel cannot be mistaken for a healthy runtime. When the listener work and upstream ores-compose source stack are promoted, `scripts/dev/tunnel` accepts only an external fail-closed config for `local.indiebuild.dev` or `codespace.indiebuild.dev`. See `docs/local-development.md`.
+Use `scripts/dev/bootstrap`, then `scripts/dev/doctor`. The pinned API and web revisions are long-lived local servers; the doctor verifies their exact source/runtime contract before tunnel activation. The application binds only to loopback (`127.0.0.1:18090` for API and `127.0.0.1:18091` for web), while port `8080` remains reserved for the shared `ORESoftware/codespaces-cluster` edge. `scripts/dev/tunnel` accepts only an external fail-closed config for `local.indiebuild.dev` or `codespace.indiebuild.dev`. See `docs/local-development.md`.
 
 ## Database isolation tests
 
@@ -44,3 +44,25 @@ Run `npm ci --ignore-scripts && npm test` in `infra-isolation/` for the canonica
 Nothing applies on merge. CI formats, initializes without production state where appropriate, validates, and may produce reviewed plans. Human applies use `scripts/apply-terraform.sh <environment/root> --apply` against the existing state for that root.
 
 See `docs/planes.md` for why the admin plane has no public fallback.
+
+
+## Remote CI runner substrate
+
+Remote/prod untrusted CI execution is isolated under `k8s/runners/`. GIW does
+not operate a reusable shared runner pool: the product control plane creates one
+ephemeral execution per job, while the Kubernetes namespace enforces restricted
+Pod Security, quotas, bounded defaults, a tokenless runner service account, and
+default-deny networking.
+
+Apply the namespace/policy substrate before enabling remote job placement:
+
+```sh
+kubectl kustomize k8s/runners
+kubectl apply --dry-run=server -k k8s/runners
+kubectl apply -k k8s/runners
+```
+
+The actual per-job Job/Pod spec is produced by the GIW/Scintilla execution
+adapter and must satisfy the invariants documented in
+`k8s/runners/README.md`. A mutable long-lived runner Deployment is not an
+acceptable substitute.

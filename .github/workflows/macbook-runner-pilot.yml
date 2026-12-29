@@ -1,0 +1,27 @@
+name: MacBook runner pilot (Linux VM)
+on:
+  push:
+    branches: [ci/macbook-runner-pilot]
+    paths:
+      - .github/workflows/macbook-runner-pilot.yml
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: macbook-runner-pilot
+  cancel-in-progress: false
+jobs:
+  prove-local-execution:
+    runs-on: [indiebuild-linux-arm64]
+    timeout-minutes: 5
+    steps:
+      - name: Verify Linux VM execution
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = aarch64
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = ARM64
+          printf 'Local runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+          printf 'Repository: %s\nCommit: %s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          printf 'PASS: GitHub Actions job executed on the MacBook Linux VM runner.\n'
