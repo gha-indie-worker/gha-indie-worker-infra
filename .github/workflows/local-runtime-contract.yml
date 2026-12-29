@@ -62,9 +62,6 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Configure private Git authentication
-        shell: bash
-        working-directory: ores-stack
   repair-ores-stack-215-format:
     if: github.event_name == 'pull_request' && github.head_ref == 'ci/ores-stack-215-direct-only-cert-20260922'
     runs-on: ubuntu-24.04
