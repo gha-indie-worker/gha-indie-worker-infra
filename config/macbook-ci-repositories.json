@@ -5,4 +5,5 @@
   "gha-indie-worker/gha-indie-worker-infra",
   "bretelle-co/bretelle-infra",
   "atto-xo/atto-xo-time-series.rs"
+  "atto-xo/atto-xo-inference-engine.rs"
 ]
