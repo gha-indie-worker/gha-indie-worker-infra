@@ -48,11 +48,12 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
 
-      # TJSV declares engines.node >=22.9; do not depend on the runner image default.
+      # A locked TJSV dependency needs Node ^22.22.2; do not depend on the runner
+      # image default.
       - name: Set up the tested Node runtime
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 22.16.0
+          node-version: 22.22.2
 
       # The `uses: ORESoftware/typespec-json-schema-validator@<sha>` reference
       # triggers startup_failure (0 jobs created) in this repo, so the two
@@ -62,7 +63,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ORESoftware/typespec-json-schema-validator
-          ref: eac61635922c244c7a37829c63d0966de44ff800
+          ref: 4cf581a45a9995e6a6adfd67be89759030a7c7c0
           path: .tjsv
           persist-credentials: false
 
