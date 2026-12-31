@@ -7,7 +7,7 @@ The infra repository owns one application `.ores-compose.yaml`. Laptop and Codes
 The pinned application monorepo contains long-lived API and web server revisions. The application compose contract binds them only on loopback:
 
 - API: `127.0.0.1:18090` with `/healthz` and `/readyz`;
-- web: `127.0.0.1:18091` with `/healthz` and `/readyz`;
+- web: `127.0.0.1:18091` with `/readyz` (the pinned revision has no `/healthz`);
 - web reaches the API through `GHA_INDIE_WORKER_API_HTTP_BASE=http://127.0.0.1:18090`.
 
 Port `8080` is reserved exclusively for the shared `ORESoftware/codespaces-cluster` Rust edge. The application compose manifest must not claim it.
@@ -21,7 +21,7 @@ The edge's own `/healthz`, `/readyz`, and `/routes` endpoints remain control-pla
 
 ## Workflow
 
-1. `scripts/dev/bootstrap` initializes `_apps/gha-monorepo` and its tracked nested gitlinks at the recorded revisions. It uses checkout semantics only; it does not rebase/reset/force-push.
+1. `scripts/dev/bootstrap` installs the reviewed `ores-stack`, which `ores-compose` needs, and initializes `_apps/gha-monorepo` and its tracked nested gitlinks at the recorded revisions. It uses checkout semantics only; it does not rebase/reset/force-push.
 2. `scripts/dev/doctor` verifies the infra gitlink, application compose source pin, required tools, initialized source, and real application server pins.
 3. `just codespace-origin-up` materializes the exact reviewed shared edge revision from `config/codespaces-cluster.rev`, verifies the reviewed `ores-compose`/`oresc` toolchain, starts this repository's application compose stack, then starts the shared Rust edge on `127.0.0.1:8080`. Use this when a Cloudflare connector is already supervised separately on the laptop.
 4. `just codespace-edge-up` is the managed public lifecycle. It requires `TUNNEL_TOKEN` (preferred) or compatibility `CF_TUNNEL_TOKEN` **before starting any local layer**, performs origin startup, then asks `oresc` to start the remotely managed Cloudflare connector only after edge `/readyz` passes.

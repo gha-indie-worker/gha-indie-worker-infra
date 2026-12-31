@@ -24,6 +24,12 @@ require_private_read() {
   fi
 }
 
+if ! command -v ores-stack >/dev/null 2>&1; then
+  echo >&2 "error: ores-stack is not on PATH, and ores-compose needs it to start the application"
+  echo >&2 "fix: run scripts/dev/bootstrap first; it installs the reviewed revision"
+  exit 127
+fi
+
 mkdir -p "$(dirname "$cluster_root")"
 
 if [[ ! -d "$cluster_root/.git" ]]; then
@@ -121,7 +127,7 @@ app_up=false
 edge_attempted=false
 cleanup_started_layers() (
   # Cleanup is intentionally isolated in a subshell. Never disable errexit in
-  # the parent ERR trap context, or a failed startup can fall through to the
+  # the parent trap context, or a failed startup can fall through to the
   # success receipt.
   set +e
 
@@ -142,7 +148,9 @@ cleanup_started_layers() (
       "$controller" down
   fi
 )
-trap cleanup_started_layers ERR
+# This must be an EXIT trap. The Bash 3.2 that macOS ships does not run an ERR
+# trap when a "( ... )" block fails, which would leave the application running.
+trap cleanup_started_layers EXIT
 
 cd "$repo_root"
 ORES_CODESPACES_CLUSTER_MANIFEST=.ores-compose.yaml \
@@ -164,6 +172,6 @@ curl --fail --silent --show-error --max-time 2 http://127.0.0.1:18091/readyz >/d
 curl --fail --silent --show-error --max-time 2 http://127.0.0.1:8080/readyz >/dev/null
 curl --fail --silent --show-error --max-time 2 http://127.0.0.1:8080/api/readyz >/dev/null
 
-trap - ERR
+trap - EXIT
 
 echo "gha-indie-worker application and shared Rust edge are ready on 127.0.0.1:8080"
