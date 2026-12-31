@@ -91,7 +91,7 @@ jobs:
       - name: Trusted working-directory unit family
         shell: bash
         working-directory: ores-compose
-        run: cargo test --locked --lib trusted_working_directory::tests:: -- --test-threads=1
+        run: "cargo test --locked --lib trusted_working_directory::tests:: -- --test-threads=1"
 
       - name: Repeat replacement detection 100 times
         shell: bash
@@ -108,12 +108,12 @@ jobs:
       - name: Ordinary content mutation remains valid
         shell: bash
         working-directory: ores-compose
-        run: cargo test --locked --lib trusted_working_directory::tests::directory_content_changes_do_not_change_admitted_identity -- --exact --test-threads=1
+        run: "cargo test --locked --lib trusted_working_directory::tests::directory_content_changes_do_not_change_admitted_identity -- --exact --test-threads=1"
 
       - name: Candidate-file Clippy
         shell: bash
         working-directory: ores-compose
-        run: cargo clippy --locked --lib --no-deps -- -A warnings -D clippy::all
+        run: "cargo clippy --locked --lib --no-deps -- -A warnings -D clippy::all"
 
       - name: Assert immutable candidate
         if: always()
