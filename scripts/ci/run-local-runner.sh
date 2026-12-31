@@ -14,6 +14,13 @@ actual="$(limactl shell atto-ci -- nerdctl image inspect "$image" --format '{{in
 [[ "$actual" == "$expected" ]] || { echo 'Runner image digest differs from the admitted image.' >&2; exit 2; }
 for ((job=1; job<=jobs; job++)); do
   name="indiebuild-${repo##*/}-$job"
+  # A VM restart skips --rm and leaves the old container holding this name, which
+  # blocks every later start. Remove it only when it is not running; without
+  # --force, nerdctl also refuses to remove a live runner.
+  if [[ "$(limactl shell atto-ci -- nerdctl container inspect "$name" --format '{{.State.Running}}' 2>/dev/null || true)" == false ]]; then
+    echo "Removing stopped leftover runner container: $name"
+    limactl shell atto-ci -- nerdctl rm "$name"
+  fi
   # The host login stays on the host. Only a short-lived repository registration
   # token crosses stdin into this disposable container; never enable xtrace.
   token="$(gh api --method POST "repos/$repo/actions/runners/registration-token" --jq .token)"
@@ -27,7 +34,7 @@ for ((job=1; job<=jobs; job++)); do
       export ACTIONS_RUNNER_INPUT_TOKEN
       ./config.sh --unattended --ephemeral --disableupdate \
         --url "https://github.com/$INDIEBUILD_REPOSITORY" \
-        --name "$INDIEBUILD_RUNNER_NAME" --no-default-labels \
+        --name "$INDIEBUILD_RUNNER_NAME" --replace --no-default-labels \
         --labels indiebuild-linux-arm64 --work _work
       unset ACTIONS_RUNNER_INPUT_TOKEN
       exec ./run.sh

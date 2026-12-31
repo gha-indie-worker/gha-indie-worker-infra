@@ -109,3 +109,25 @@ deletions. The apex record uses the existing Terraform apex resource address.
 The Worker route/configuration is separate from the pre-existing fleet router.
 The operator installed scripts/ci/install-boot-services.sh with administrator
 privileges; system services were inspected running as the normal user.
+
+## Product services on the MacBook — 2026-12-31
+
+Two more login agents run beside the status services:
+
+| Agent | What it does |
+| --- | --- |
+| `dev.indiebuild.api` | API release binary on `127.0.0.1:18090` |
+| `dev.indiebuild.product-tunnel` | `cloudflared` for the `indiebuild-local-laptop` tunnel, metrics on `127.0.0.1:20393` |
+
+The tunnel config and credentials are in `~/.config/indiebuild-product`. It sends
+`app.indiebuild.dev` and `local.indiebuild.dev` to the web service on `:18091`,
+and `api.indiebuild.dev` to `:18090`. The `app` and `api` DNS records were
+created through the Cloudflare API and are not in Terraform yet.
+
+Do not route a public hostname to `127.0.0.1:8080` on this Mac, although the
+quickstart does. Bretelle's private control plane listens there. Cloudflare
+Access is also not enabled on the account, so `local.indiebuild.dev` must only
+serve content that may be public.
+
+After a VM restart, `run-local-runner.sh` removes its own stopped leftover
+container and replaces the old GitHub registration, so runners recover alone.
