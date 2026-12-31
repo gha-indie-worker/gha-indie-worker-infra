@@ -34,6 +34,20 @@ The edge's own `/healthz`, `/readyz`, and `/routes` endpoints remain control-pla
 
 For `local.indiebuild.dev`, DNS alone is insufficient: the remotely managed tunnel must also contain an ingress rule mapping the hostname to `http://127.0.0.1:8080` and a fail-closed catch-all. When the tunnel is dedicated to this laptop ingress, production Cloudflare Terraform can own that complete rule set with `laptop_manage_dedicated_tunnel_config = true`. Leave that false for a shared tunnel rather than letting Terraform overwrite unrelated ingress rules.
 
+## Local infrastructure services
+
+`ores-compose up` also starts Redis (`6379`), NATS (`4222`, monitoring `8222`) and an S3-compatible object store (`9000`) in containers, all on loopback. It needs a running Docker, Podman or nerdctl. RustFS provides the object store because MinIO withdrew its public images. Two one-shot jobs create the `s3-local-dummy` and `r2-local-dummy` buckets, and are safe to repeat.
+
+Generate local-only object-store keys in the shell that runs `up`. The object store reads them at each start:
+
+```sh
+export ORES_LOCAL_OBJECT_ACCESS_KEY=localdev
+export ORES_LOCAL_OBJECT_SECRET_KEY="$(openssl rand -hex 16)"
+ores-compose up .ores-compose.yaml
+```
+
+If `up` stops with `source checkout Git filter commands are not permitted`, the global Git configuration defines filter commands. Installing Git LFS does this. `ores-compose` refuses to check out source while they exist. Run it from a user account or container without them, or set `HOME` for that one command to a folder whose `.gitconfig` has only the GitHub credential helper. Then also set `CARGO_HOME`, `RUSTUP_HOME`, `DOCKER_CONFIG` and `GH_CONFIG_DIR` to their usual folders.
+
 ## Codespace bootstrap
 
 A fresh/rebuilt devcontainer provisions the reviewed private tools needed by this lifecycle:

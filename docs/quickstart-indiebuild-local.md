@@ -36,6 +36,8 @@ export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 
 The canonical application compose file starts the API on `127.0.0.1:18090`
 and web on `127.0.0.1:18091`.
+Docker (or Podman) must be running, and the shell needs two local object-store
+keys: see "Local infrastructure services" in `docs/local-development.md`.
 
 ```sh
 cd ~/src/indiebuild/gha-indie-worker-infra
