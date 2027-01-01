@@ -54,7 +54,7 @@ A fresh/rebuilt devcontainer provisions the reviewed private tools needed by thi
 
 - `ORESoftware/ores-cli@d37aa4c1a0b79a292a31e2f16db8622144b0831f`, with the reviewed revision recorded in `config/ores-cli.rev`;
 - `ORESoftware/ores-compose@7918977a6526426b86e615e97b8d73b1d35c88a4`, with the reviewed revision recorded in `config/ores-compose.rev`;
-- the shared `ORESoftware/codespaces-cluster` source is materialized later at exact commit `b9be7c850734fea96b4d316ab6b881a935bb4e50`, recorded in `config/codespaces-cluster.rev`.
+- the shared `ORESoftware/codespaces-cluster` source is materialized later at exact commit `6a2dd11225d59cf89114905650093da0e799cf81`, recorded in `config/codespaces-cluster.rev`.
 
 The three `config/*.rev` files are review authorities for private bootstrap/runtime tooling. They must contain exactly one full 40-hex commit SHA. The Rust dev-runtime validator, contract tests, devcontainer install commands, and Codespace edge workflow cross-check those values so a pin cannot move in only one surface.
 

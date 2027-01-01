@@ -19,7 +19,8 @@ load_balancer:
 # ORES_LOCAL_OBJECT_SECRET_KEY: local-only values that you generate yourself. See
 # docs/local-development.md. Every long-running container has a healthcheck,
 # because without one ores-compose calls it ready while its image still downloads.
-# Those checks allow 100 seconds; on a slow connection, pull the images first.
+# The checks allow 100 seconds. On a slow connection, pull the images first. The
+# compiled services need the time too: macOS checks a new program when it first runs.
 services:
   redis:
     runtime: auto
@@ -104,7 +105,7 @@ services:
     depends_on: [redis, nats, storage-init-s3, storage-init-r2]
     healthcheck:
       command: ["curl", "--fail", "--silent", "http://127.0.0.1:18090/readyz"]
-      interval_ms: 1000
+      interval_ms: 5000
       timeout_ms: 1000
       retries: 20
 
@@ -124,6 +125,6 @@ services:
     depends_on: [api]
     healthcheck:
       command: ["curl", "--fail", "--silent", "http://127.0.0.1:18091/readyz"]
-      interval_ms: 1000
+      interval_ms: 5000
       timeout_ms: 1000
       retries: 20
