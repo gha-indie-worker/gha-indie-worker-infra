@@ -6,5 +6,6 @@
   "bretelle-co/bretelle-infra",
   "atto-xo/atto-xo-models.rs",
   "atto-xo/atto-xo-time-series.rs",
-  "atto-xo/atto-xo-inference-engine.rs"
+  "atto-xo/atto-xo-inference-engine.rs",
+  "atto-lang/atto-debug-adapter.rs"
 ]
