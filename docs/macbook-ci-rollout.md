@@ -142,20 +142,11 @@ container and replaces the old GitHub registration, so runners recover alone.
 | `dev.sharedauth.indiebuild.postgres` | PostgreSQL 17 on `127.0.0.1:55432`, data in `~/.local/share/shared-auth/pg` |
 | `dev.sharedauth.indiebuild.server` | Shared Auth on `127.0.0.1:8120`, started by `~/.config/shared-auth-indiebuild/run.sh` |
 
-Secrets and the signing key are in `~/.config/shared-auth-indiebuild`. Losing
-the signing key invalidates every session. Neither it nor the database has a
-backup yet.
+Secrets and the signing key are in `~/.config/shared-auth-indiebuild`. Open
+work on this setup is tracked in `KNOWN-GAPS.md` in that folder, not here,
+because this repository is public.
 
 - The tunnel publishes health, the JWKS, login, refresh, logout, verify and
   capabilities. Everything else, including sign-up and metrics, returns 404.
 - Create accounts on this Mac with `~/.config/shared-auth-indiebuild/sign-up.sh`.
-- Email codes, password recovery and SMS need provider credentials and are off.
-- There is no Redis, so only the database login lockout limits attempts.
-- `AUTH_REALM_ALLOW_LOOPBACK=true` is set because Postgres is local. The issuer
-  is still the public HTTPS name, so the server does not use its loopback
-  development profile. `runtime-realm-contract.md` in shared-auth-server.rs
-  forbids loopback databases in production, so move the database before relying
-  on this for real customers.
-- The configured Supabase project had no DNS on 2026-12-31, so Supabase token
-  exchange fails until that project is restored.
 - The `auth` DNS record was also created through the Cloudflare API.
