@@ -15,9 +15,12 @@ load_balancer:
   failover_on_missing_backend: true
   failover_on_invalid_backend: true
 
-# OCI local infrastructure requires ORESoftware/ores-compose#156.
-# Project-root .env supplies ORES_LOCAL_OBJECT_ACCESS_KEY,
-# ORES_LOCAL_OBJECT_SECRET_KEY and ORES_LOCAL_MC_HOST.
+# The environment of `ores-compose up` supplies ORES_LOCAL_OBJECT_ACCESS_KEY and
+# ORES_LOCAL_OBJECT_SECRET_KEY: local-only values that you generate yourself. See
+# docs/local-development.md. Every long-running container has a healthcheck,
+# because without one ores-compose calls it ready while its image still downloads.
+# The checks allow 100 seconds. On a slow connection, pull the images first. The
+# compiled services need the time too: macOS checks a new program when it first runs.
 services:
   redis:
     runtime: auto
@@ -25,6 +28,11 @@ services:
     command: ["redis-server", "--appendonly", "yes"]
     ports: [{ host: 127.0.0.1, published: 6379, target: 6379 }]
     mounts: [{ type: volume, source: ores-redis-data, target: /data }]
+    healthcheck:
+      command: ["/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6379 && printf 'PING\\r\\n' >&3 && read -r -t 1 reply <&3 && [[ $reply == +PONG* ]]"]
+      interval_ms: 5000
+      timeout_ms: 2000
+      retries: 20
 
   nats:
     runtime: auto
@@ -34,31 +42,53 @@ services:
       - { host: 127.0.0.1, published: 4222, target: 4222 }
       - { host: 127.0.0.1, published: 8222, target: 8222 }
     mounts: [{ type: volume, source: ores-nats-data, target: /data }]
+    healthcheck:
+      command: ["/usr/bin/curl", "--fail", "--silent", "http://127.0.0.1:8222/healthz"]
+      interval_ms: 5000
+      timeout_ms: 1000
+      retries: 20
 
+  # MinIO withdrew its public images, so RustFS provides the S3 API here.
   object-store:
     runtime: auto
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
-    command: ["server", "/data", "--address", ":9000"]
-    environment: { MINIO_ROOT_USER: { from_env: ORES_LOCAL_OBJECT_ACCESS_KEY } }
-    secrets: { MINIO_ROOT_PASSWORD: { from_env: ORES_LOCAL_OBJECT_SECRET_KEY } }
+    image: rustfs/rustfs:1.1.0
+    command: ["/data"]
+    secret_env:
+      RUSTFS_ACCESS_KEY: ORES_LOCAL_OBJECT_ACCESS_KEY
+      RUSTFS_SECRET_KEY: ORES_LOCAL_OBJECT_SECRET_KEY
     ports: [{ host: 127.0.0.1, published: 9000, target: 9000 }]
-    mounts: [{ type: volume, source: ores-object-store-data, target: /data }]
+    mounts: [{ type: volume, source: ores-object-store-rustfs-data, target: /data }]
+    healthcheck:
+      command: ["/usr/bin/curl", "--fail", "--silent", "http://127.0.0.1:9000/health"]
+      interval_ms: 5000
+      timeout_ms: 1000
+      retries: 20
 
-  storage-ready:
+  storage-init-s3:
     runtime: auto
-    image: minio/mc:RELEASE.2025-08-13T08-35-41Z
+    image: amazon/aws-cli:2.44.11
     lifecycle: one-shot
     depends_on: [object-store]
-    secrets: { MC_HOST_local: { from_env: ORES_LOCAL_MC_HOST } }
-    command: ["ready", "local"]
+    environment:
+      AWS_ENDPOINT_URL: http://object-store:9000
+      AWS_DEFAULT_REGION: us-east-1
+    secret_env:
+      AWS_ACCESS_KEY_ID: ORES_LOCAL_OBJECT_ACCESS_KEY
+      AWS_SECRET_ACCESS_KEY: ORES_LOCAL_OBJECT_SECRET_KEY
+    command: ["s3", "mb", "s3://s3-local-dummy"]
 
-  storage-init:
+  storage-init-r2:
     runtime: auto
-    image: minio/mc:RELEASE.2025-08-13T08-35-41Z
+    image: amazon/aws-cli:2.44.11
     lifecycle: one-shot
-    depends_on: [storage-ready]
-    secrets: { MC_HOST_local: { from_env: ORES_LOCAL_MC_HOST } }
-    command: ["mb", "--ignore-existing", "local/s3-local-dummy", "local/r2-local-dummy"]
+    depends_on: [object-store]
+    environment:
+      AWS_ENDPOINT_URL: http://object-store:9000
+      AWS_DEFAULT_REGION: us-east-1
+    secret_env:
+      AWS_ACCESS_KEY_ID: ORES_LOCAL_OBJECT_ACCESS_KEY
+      AWS_SECRET_ACCESS_KEY: ORES_LOCAL_OBJECT_SECRET_KEY
+    command: ["s3", "mb", "s3://r2-local-dummy"]
 
   api:
     name: api
@@ -72,10 +102,10 @@ services:
       - ["cargo", "build", "--target-dir", "target", "--bin", "gha-indie-worker-api-server"]
     working_dir: apps/gha-indie-worker-api-server.rs
     replicas: 1
-    depends_on: [redis, nats, storage-init]
+    depends_on: [redis, nats, storage-init-s3, storage-init-r2]
     healthcheck:
       command: ["curl", "--fail", "--silent", "http://127.0.0.1:18090/readyz"]
-      interval_ms: 1000
+      interval_ms: 5000
       timeout_ms: 1000
       retries: 20
 
@@ -95,6 +125,6 @@ services:
     depends_on: [api]
     healthcheck:
       command: ["curl", "--fail", "--silent", "http://127.0.0.1:18091/readyz"]
-      interval_ms: 1000
+      interval_ms: 5000
       timeout_ms: 1000
       retries: 20
