@@ -63,7 +63,7 @@ was performed.
 Run `scripts/ci/install-macbook-services.sh` to install/update the login helpers (boot-managed services are skipped):
 
 - `dev.indiebuild.runner.<repository>` — one supervised broker per admitted repo;
-- `dev.indiebuild.status-refresh` — refresh original `ci.yml` results every 30 seconds;
+- `dev.indiebuild.status-refresh` — refresh original `ci.yml` results every 5 minutes, to spare the shared GitHub API allowance;
 - `dev.indiebuild.status-tunnel` — the read-only connector, promoted to a boot service.
 
 The status refresher alone uses the host's existing `gh` login. It writes an
