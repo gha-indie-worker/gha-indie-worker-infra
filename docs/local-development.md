@@ -46,19 +46,19 @@ export ORES_LOCAL_OBJECT_SECRET_KEY="$(openssl rand -hex 16)"
 ores-compose up .ores-compose.yaml
 ```
 
-If `up` stops with `source checkout Git filter commands are not permitted`, the global Git configuration defines filter commands. Installing Git LFS does this. `ores-compose` refuses to check out source while they exist. Run it from a user account or container without them, or set `HOME` for that one command to a folder whose `.gitconfig` has only the GitHub credential helper. Then also set `CARGO_HOME`, `RUSTUP_HOME`, `DOCKER_CONFIG` and `GH_CONFIG_DIR` to their usual folders.
+Git filters from your global or system Git configuration, such as the ones Git LFS installs, are switched off while `ores-compose` checks out source. `up` still refuses a filter that is configured inside the checkout, and source files that need a switched-off filter.
 
 ## Codespace bootstrap
 
 A fresh/rebuilt devcontainer provisions the reviewed private tools needed by this lifecycle:
 
 - `ORESoftware/ores-cli@d37aa4c1a0b79a292a31e2f16db8622144b0831f`, with the reviewed revision recorded in `config/ores-cli.rev`;
-- `ORESoftware/ores-compose@a9758b8a48c2a264c4bff38f1dc166cba0e9caa1`, with the reviewed revision recorded in `config/ores-compose.rev`;
-- the shared `ORESoftware/codespaces-cluster` source is materialized later at exact commit `72149bd4889a62814ca630f2cbf4d05cf97a620e`, recorded in `config/codespaces-cluster.rev`.
+- `ORESoftware/ores-compose@7918977a6526426b86e615e97b8d73b1d35c88a4`, with the reviewed revision recorded in `config/ores-compose.rev`;
+- the shared `ORESoftware/codespaces-cluster` source is materialized later at exact commit `b9be7c850734fea96b4d316ab6b881a935bb4e50`, recorded in `config/codespaces-cluster.rev`.
 
 The three `config/*.rev` files are review authorities for private bootstrap/runtime tooling. They must contain exactly one full 40-hex commit SHA. The Rust dev-runtime validator, contract tests, devcontainer install commands, and Codespace edge workflow cross-check those values so a pin cannot move in only one surface.
 
-The shared cluster intentionally uses the same reviewed `ores-compose@a9758b8...` authority as this consumer. This prevents shared bootstrap from silently replacing a consumer-reviewed `ores-compose` executable with a different revision in the same Cargo bin namespace.
+The shared cluster intentionally uses the same reviewed `ores-compose@7918977...` authority as this consumer. This prevents shared bootstrap from silently replacing a consumer-reviewed `ores-compose` executable with a different revision in the same Cargo bin namespace.
 
 The pinned `ores-compose` revision preserves exact source materialization while adding pre-network runtime/replica admission, checkout-path lifetime locking, dependency-safe reverse shutdown waves, partial-start cleanup, shared trusted-path normalization, and non-destructive dirty managed-cache recovery even when optional pre-sync is skipped. A pin advance must point at a reviewed immutable commit and retain those invariants.
 
@@ -68,7 +68,7 @@ The shared cluster bootstrap does not treat `command -v` as proof. It binds inst
 
 Controller builds force the managed checkout's own `target/` directory, preventing a global Cargo target-dir from moving `codespaces-cluster-ctl` away from its ownership state. Shared-cluster `status`/`down` are build-independent. The pinned shared-edge head contains the resolver-generated Cargo v4 lockfile required for `cargo build --locked`; both local `just rust-check` and CI require locked check, Clippy, and tests.
 
-The exact shared-cluster head `72149bd4889a62814ca630f2cbf4d05cf97a620e` was stepfully certified on Rust 1.88 by funded evidence carrier run `36619392577`, including bootstrap security regressions, resolver-stable lock verification, rustfmt, locked Rust check, strict locked Clippy, locked Rust tests, lifecycle contract checks, and final immutable clean-head verification.
+An earlier shared-cluster head, `72149bd4889a62814ca630f2cbf4d05cf97a620e`, was stepfully certified on Rust 1.88 by funded evidence carrier run `36619392577`. The head pinned now has not had such a run; it passed the repository's own CI. The earlier run covered bootstrap security regressions, resolver-stable lock verification, rustfmt, locked Rust check, strict locked Clippy, locked Rust tests, lifecycle contract checks, and final immutable clean-head verification.
 
 All three repositories are private and cross-owner from `gha-indie-worker`. `ORES_CLI_READ_TOKEN` remains supported as a fine-grained bootstrap secret with **read-only Contents access limited to exactly those three repositories**. On an interactive laptop, `scripts/dev/codespace-origin-up` may instead use the credential already available through `gh auth token`. Private Git authentication is injected through command-scoped Git config; bootstrap does not mutate the user's global Git credential-helper configuration. Credentials are scoped to private clone/fetch/tool-install operations and are not exported to the long-running application controller, shared Rust edge, `oresc` connector supervisor, or `cloudflared`.
 
