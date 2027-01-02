@@ -63,7 +63,7 @@ was performed.
 Run `scripts/ci/install-macbook-services.sh` to install/update the login helpers (boot-managed services are skipped):
 
 - `dev.indiebuild.runner.<repository>` — one supervised broker per admitted repo;
-- `dev.indiebuild.status-refresh` — refresh original `ci.yml` results every 30 seconds;
+- `dev.indiebuild.status-refresh` — refresh original `ci.yml` results every 5 minutes, to spare the shared GitHub API allowance;
 - `dev.indiebuild.status-tunnel` — the read-only connector, promoted to a boot service.
 
 The status refresher alone uses the host's existing `gh` login. It writes an
@@ -109,3 +109,44 @@ deletions. The apex record uses the existing Terraform apex resource address.
 The Worker route/configuration is separate from the pre-existing fleet router.
 The operator installed scripts/ci/install-boot-services.sh with administrator
 privileges; system services were inspected running as the normal user.
+
+## Product services on the MacBook — 2026-12-31
+
+Two more login agents run beside the status services:
+
+| Agent | What it does |
+| --- | --- |
+| `dev.indiebuild.api` | API release binary on `127.0.0.1:18090` |
+| `dev.indiebuild.product-tunnel` | `cloudflared` for the `indiebuild-local-laptop` tunnel, metrics on `127.0.0.1:20393` |
+
+The tunnel config and credentials are in `~/.config/indiebuild-product`. It sends
+`app.indiebuild.dev` and `local.indiebuild.dev` to the web service on `:18091`,
+and `api.indiebuild.dev` to `:18090`. The `app` and `api` DNS records were
+created through the Cloudflare API and are not in Terraform yet.
+
+Do not route a public hostname to `127.0.0.1:8080` on this Mac, although the
+quickstart does. Bretelle's private control plane listens there. Cloudflare
+Access is also not enabled on the account, so `local.indiebuild.dev` must only
+serve content that may be public.
+
+After a VM restart, `run-local-runner.sh` removes its own stopped leftover
+container and replaces the old GitHub registration, so runners recover alone.
+
+### Sign-in
+
+`auth.indiebuild.dev` is a Shared Auth customer realm on this Mac. The
+`cloudflare/auth-racer` Worker is not deployed.
+
+| Agent | What it does |
+| --- | --- |
+| `dev.sharedauth.indiebuild.postgres` | PostgreSQL 17 on `127.0.0.1:55432`, data in `~/.local/share/shared-auth/pg` |
+| `dev.sharedauth.indiebuild.server` | Shared Auth on `127.0.0.1:8120`, started by `~/.config/shared-auth-indiebuild/run.sh` |
+
+Secrets and the signing key are in `~/.config/shared-auth-indiebuild`. Open
+work on this setup is tracked in `KNOWN-GAPS.md` in that folder, not here,
+because this repository is public.
+
+- The tunnel publishes health, the JWKS, login, refresh, logout, verify and
+  capabilities. Everything else, including sign-up and metrics, returns 404.
+- Create accounts on this Mac with `~/.config/shared-auth-indiebuild/sign-up.sh`.
+- The `auth` DNS record was also created through the Cloudflare API.

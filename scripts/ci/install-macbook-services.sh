@@ -30,7 +30,7 @@ PLIST
   if launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then launchctl bootout "gui/$(id -u)/$label"; fi
   launchctl bootstrap "gui/$(id -u)" "$plist"
 }
-install_agent dev.indiebuild.status-refresh '<key>StartInterval</key><integer>30</integer>' "<string>$node_bin</string><string>$root/scripts/ci/refresh-local-status.mjs</string>"
+install_agent dev.indiebuild.status-refresh '<key>StartInterval</key><integer>300</integer>' "<string>$node_bin</string><string>$root/scripts/ci/refresh-local-status.mjs</string>"
 install_agent dev.indiebuild.status-tunnel '<key>KeepAlive</key><true/>' "<string>/opt/homebrew/bin/cloudflared</string><string>tunnel</string><string>--config</string><string>$HOME/.config/indiebuild-status/cloudflared.yml</string><string>--no-autoupdate</string><string>--metrics</string><string>127.0.0.1:20392</string><string>run</string>"
 while IFS= read -r repo; do
   label="dev.indiebuild.runner.${repo##*/}"
