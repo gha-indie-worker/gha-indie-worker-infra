@@ -19,5 +19,4 @@ upstream = "http://127.0.0.1:18091"
 strip_prefix = false
 required = true
 ready_path = "/readyz"
-# The pinned web server has no /healthz yet; web-server PR 24 adds it.
 health_path = "/readyz"
