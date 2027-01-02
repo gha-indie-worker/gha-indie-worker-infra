@@ -35,7 +35,7 @@ if [[ ! -x "$reviewed_ores_stack" || "$stamped_rev" != "$ores_stack_rev" ]]; the
   env "${git_auth_env[@]}" GH_TOKEN="$token" CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install \
     --locked \
     --force \
-    --git https://github.com/ORESoftware/ores-stack.git \
+    --git https://github.com/ores-stack/ores-stack-cli.git \
     --rev "$ores_stack_rev" \
     --bin ores-stack \
     ores-stack-cli
