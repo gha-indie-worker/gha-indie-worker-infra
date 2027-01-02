@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# With pipefail, `producer | grep -q` can fail although grep found a match: grep
+# stops reading at once, and the producer gets "Broken pipe". Use a variable or a
+# here-string when the producer writes more than one line.
+
 fail() {
   echo "terraform-state-safety: $*" >&2
   exit 1
@@ -60,12 +64,12 @@ for i in "${!roots[@]}"; do
     || fail "$root move source/destination counts differ"
 
   # 22. A legacy address may be moved only once in a root.
-  if printf '%s\n' "${move_sources[@]}" | sort | uniq -d | grep -q .; then
+  if [[ -n "$(printf '%s\n' "${move_sources[@]}" | sort | uniq -d)" ]]; then
     fail "$root contains duplicate move source addresses"
   fi
 
   # 23. A destination address may be targeted only once in a root.
-  if printf '%s\n' "${move_destinations[@]}" | sort | uniq -d | grep -q .; then
+  if [[ -n "$(printf '%s\n' "${move_destinations[@]}" | sort | uniq -d)" ]]; then
     fail "$root contains duplicate move destination addresses"
   fi
 
@@ -86,7 +90,7 @@ for i in "${!roots[@]}"; do
   )
   for source in "${move_sources[@]}"; do
     base_address="${source%%[*}"
-    if ! printf '%s\n' "${declared_addresses[@]}" | grep -Fxq "$base_address"; then
+    if ! grep -Fxq "$base_address" <<<"$(printf '%s\n' "${declared_addresses[@]}")"; then
       fail "$root move source $source has no matching declaration in $module_path"
     fi
   done
@@ -96,7 +100,7 @@ for i in "${!roots[@]}"; do
 done
 
 # 26. No destination address can be claimed by two preserved state roots.
-if printf '%s\n' "${all_move_destinations[@]}" | sort | uniq -d | grep -q .; then
+if [[ -n "$(printf '%s\n' "${all_move_destinations[@]}" | sort | uniq -d)" ]]; then
   fail "a migration destination is claimed by more than one production state root"
 fi
 

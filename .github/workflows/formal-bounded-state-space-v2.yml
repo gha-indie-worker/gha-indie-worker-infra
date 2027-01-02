@@ -7,7 +7,8 @@ permissions:
 jobs:
   model-check:
     runs-on: [indiebuild-linux-arm64]
-    timeout-minutes: 5
+    # Downloading Node alone can take several minutes when the runner is busy.
+    timeout-minutes: 15
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
