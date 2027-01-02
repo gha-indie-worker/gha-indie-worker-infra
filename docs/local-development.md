@@ -7,7 +7,7 @@ The infra repository owns one application `.ores-compose.yaml`. Laptop and Codes
 The pinned application monorepo contains long-lived API and web server revisions. The application compose contract binds them only on loopback:
 
 - API: `127.0.0.1:18090` with `/healthz` and `/readyz`;
-- web: `127.0.0.1:18091` with `/readyz` (the pinned revision has no `/healthz`);
+- web: `127.0.0.1:18091` with `/healthz` and `/readyz`;
 - web reaches the API through `GHA_INDIE_WORKER_API_HTTP_BASE=http://127.0.0.1:18090`.
 
 Port `8080` is reserved exclusively for the shared `ORESoftware/codespaces-cluster` Rust edge. The application compose manifest must not claim it.

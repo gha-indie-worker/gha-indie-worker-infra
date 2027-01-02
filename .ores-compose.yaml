@@ -4,7 +4,7 @@ project: gha-indie-worker
 allow_lazy_start: false
 source:
   repository: https://github.com/gha-indie-worker/gha-indie-worker-monorepo.git
-  commit: bcb1a0583cafa17f819dd6891cec237ddb7c6828
+  commit: dc78a9d6d9cbb08c4fbab0f5c17366b153101a72
   checkout_dir: tmp/dev/gha-indie-worker-monorepo
 
 # Policy authority for service selection. Port 8080 is intentionally NOT owned
